@@ -39,7 +39,12 @@ namespace SistemaOpiniones.ETL.Services
                     command.Parameters.AddWithValue("@IdCliente", opinion.IdCliente);
                     command.Parameters.AddWithValue("@IdProducto", opinion.IdProducto);
                     command.Parameters.AddWithValue("@IdFuente", opinion.IdFuente);
-                    command.Parameters.AddWithValue("@Fecha", opinion.Fecha);
+                    command.Parameters.AddWithValue(
+                        "@Fecha",
+                        opinion.Fecha < new DateTime(1753, 1, 1)
+                            ? DateTime.Now
+                            : opinion.Fecha
+                    );
                     command.Parameters.AddWithValue("@Comentario", opinion.Comentario ?? "");
                     command.Parameters.AddWithValue("@Clasificacion", opinion.Clasificacion);
                     command.Parameters.AddWithValue("@PuntajeSatisfaccion", opinion.PuntajeSatisfaccion);
@@ -54,7 +59,6 @@ namespace SistemaOpiniones.ETL.Services
                 }
             }
 
-            // Actualizar métricas diarias
             await ActualizarMetricasAsync(connection);
         }
 
@@ -63,21 +67,59 @@ namespace SistemaOpiniones.ETL.Services
             try
             {
                 var query = @"
-                    INSERT INTO MetricasDiarias (Fecha, IdProducto, TotalOpiniones, Positivas, Negativas, Neutras, PromedioSatisfaccion)
-                    SELECT 
-                        CAST(Fecha AS DATE) as Fecha,
-                        IdProducto,
-                        COUNT(*) as TotalOpiniones,
-                        SUM(CASE WHEN Clasificacion = 'Positiva' THEN 1 ELSE 0 END) as Positivas,
-                        SUM(CASE WHEN Clasificacion = 'Negativa' THEN 1 ELSE 0 END) as Negativas,
-                        SUM(CASE WHEN Clasificacion = 'Neutra' THEN 1 ELSE 0 END) as Neutras,
-                        AVG(PuntajeSatisfaccion) as PromedioSatisfaccion
-                    FROM Opiniones
-                    WHERE Fecha >= DATEADD(day, -1, GETDATE())
-                    GROUP BY CAST(Fecha AS DATE), IdProducto";
+            MERGE MetricasDiarias AS destino
+            USING
+            (
+                SELECT
+                    CAST(Fecha AS DATE) AS Fecha,
+                    IdProducto,
+                    COUNT(*) AS TotalOpiniones,
+                    SUM(CASE WHEN Clasificacion = 'Positiva' THEN 1 ELSE 0 END) AS Positivas,
+                    SUM(CASE WHEN Clasificacion = 'Negativa' THEN 1 ELSE 0 END) AS Negativas,
+                    SUM(CASE WHEN Clasificacion = 'Neutra' THEN 1 ELSE 0 END) AS Neutras,
+                    AVG(CAST(PuntajeSatisfaccion AS DECIMAL(10,2))) AS PromedioSatisfaccion
+                FROM Opiniones
+                WHERE Fecha >= DATEADD(day, -1, GETDATE())
+                GROUP BY CAST(Fecha AS DATE), IdProducto
+            ) AS origen
+            ON destino.Fecha = origen.Fecha
+               AND destino.IdProducto = origen.IdProducto
+
+            WHEN MATCHED THEN
+                UPDATE SET
+                    TotalOpiniones = origen.TotalOpiniones,
+                    Positivas = origen.Positivas,
+                    Negativas = origen.Negativas,
+                    Neutras = origen.Neutras,
+                    PromedioSatisfaccion = origen.PromedioSatisfaccion
+
+            WHEN NOT MATCHED THEN
+                INSERT
+                (
+                    Fecha,
+                    IdProducto,
+                    TotalOpiniones,
+                    Positivas,
+                    Negativas,
+                    Neutras,
+                    PromedioSatisfaccion
+                )
+                VALUES
+                (
+                    origen.Fecha,
+                    origen.IdProducto,
+                    origen.TotalOpiniones,
+                    origen.Positivas,
+                    origen.Negativas,
+                    origen.Neutras,
+                    origen.PromedioSatisfaccion
+                );";
 
                 using var command = new SqlCommand(query, connection);
+
                 await command.ExecuteNonQueryAsync();
+
+                Console.WriteLine("Métricas diarias actualizadas correctamente.");
             }
             catch (Exception ex)
             {

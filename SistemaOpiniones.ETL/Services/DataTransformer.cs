@@ -30,13 +30,10 @@ namespace SistemaOpiniones.ETL.Services
 
             foreach (var opinion in opiniones)
             {
-                // 1. Limpiar comentario
                 opinion.ComentarioLimpio = LimpiarTexto(opinion.Comentario);
 
-                // 2. Clasificar opinión
                 opinion.Clasificacion = ClasificarOpinion(opinion.ComentarioLimpio);
 
-                // 3. Normalizar puntaje (si es 0, asignar basado en clasificación)
                 if (opinion.PuntajeSatisfaccion == 0)
                 {
                     opinion.PuntajeSatisfaccion = AsignarPuntaje(opinion.Clasificacion);
@@ -53,11 +50,10 @@ namespace SistemaOpiniones.ETL.Services
             if (string.IsNullOrWhiteSpace(texto))
                 return "";
 
-            // Eliminar caracteres especiales
             texto = Regex.Replace(texto, @"[^a-zA-ZáéíóúÁÉÍÓÚñÑ\s]", " ");
-            // Eliminar espacios múltiples
+
             texto = Regex.Replace(texto, @"\s+", " ");
-            // Convertir a minúsculas
+
             texto = texto.ToLower().Trim();
 
             return texto;

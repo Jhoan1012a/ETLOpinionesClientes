@@ -1,0 +1,7 @@
+﻿IdCliente,IdProducto,Fecha,Comentario,PuntajeSatisfaccion
+1,1,2025-06-01,Excelente producto y muy buena calidad,5
+2,1,2025-06-02,Muy buen producto lo recomiendo,4
+3,2,2025-06-03,El producto llegó defectuoso y no funciona,1
+1,2,2025-06-04,Bueno pero un poco caro,3
+2,3,2025-06-05,La experiencia fue fantástica,5
+3,3,2025-06-06,El servicio fue lento y complicado,2

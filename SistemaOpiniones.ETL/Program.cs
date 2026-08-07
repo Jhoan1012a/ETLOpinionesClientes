@@ -8,26 +8,38 @@ namespace SistemaOpiniones.ETL
         {
             var builder = Host.CreateApplicationBuilder(args);
 
-            // Configuración
             var configuration = builder.Configuration;
 
-            // Registrar servicios
+            var connectionString = configuration.GetConnectionString("DefaultConnection")
+                ?? throw new InvalidOperationException(
+                    "No se encontró la cadena de conexión DefaultConnection.");
+
+            var csvPath = configuration["Sources:CsvPath"]
+                ?? throw new InvalidOperationException(
+                    "No se encontró la ruta Sources:CsvPath.");
+
+            var apiUrl = configuration["Sources:ApiUrl"]
+                ?? throw new InvalidOperationException(
+                    "No se encontró la URL Sources:ApiUrl.");
+
             builder.Services.AddHostedService<Worker>();
 
-            // Registrar extractores
-            builder.Services.AddScoped<IDataExtractor>(provider =>
-            {
-                var config = provider.GetRequiredService<IConfiguration>();
-                var csvPath = config["Sources:CsvPath"];
-                return new CsvExtractor(csvPath);
-            });
+            builder.Services.AddScoped<IDataExtractor>(_ =>
+                new CsvExtractor(csvPath));
 
-            builder.Services.AddScoped<DatabaseExtractor>();
-            builder.Services.AddScoped<ApiExtractor>();
+            builder.Services.AddScoped<DatabaseExtractor>(_ =>
+                new DatabaseExtractor(connectionString));
+
+            builder.Services.AddScoped<ApiExtractor>(_ =>
+                new ApiExtractor(apiUrl));
+
             builder.Services.AddScoped<DataTransformer>();
-            builder.Services.AddScoped<DataLoader>();
+
+            builder.Services.AddScoped<DataLoader>(_ =>
+                new DataLoader(connectionString));
 
             var host = builder.Build();
+
             host.Run();
         }
     }

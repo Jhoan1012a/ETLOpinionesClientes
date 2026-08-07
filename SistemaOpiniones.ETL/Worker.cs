@@ -27,7 +27,6 @@ namespace SistemaOpiniones.ETL
                 {
                     using var scope = _serviceProvider.CreateScope();
 
-                    // 1. EXTRACCIÓN
                     _logger.LogInformation("📥 Extrayendo datos...");
 
                     var csvExtractor = scope.ServiceProvider.GetRequiredService<IDataExtractor>();
@@ -39,7 +38,6 @@ namespace SistemaOpiniones.ETL
                     var apiExtractor = scope.ServiceProvider.GetRequiredService<ApiExtractor>();
                     var apiOpinions = await apiExtractor.ExtractOpinionsAsync();
 
-                    // Combinar todas las opiniones
                     var allOpinions = new List<Opinion>();
                     allOpinions.AddRange(csvOpinions);
                     allOpinions.AddRange(dbOpinions);
@@ -47,22 +45,18 @@ namespace SistemaOpiniones.ETL
 
                     _logger.LogInformation($"📊 Total de opiniones extraídas: {allOpinions.Count}");
 
-                    // 2. TRANSFORMACIÓN
                     _logger.LogInformation("🔄 Transformando datos...");
                     var transformer = scope.ServiceProvider.GetRequiredService<DataTransformer>();
                     var transformedOpinions = transformer.TransformarOpiniones(allOpinions);
 
                     _logger.LogInformation($"✅ Opiniones transformadas: {transformedOpinions.Count}");
 
-                    // 3. CARGA
                     _logger.LogInformation("💾 Cargando datos...");
-                    var connectionString = _configuration.GetConnectionString("DefaultConnection");
-                    var loader = new DataLoader(connectionString);
+                    var loader = scope.ServiceProvider.GetRequiredService<DataLoader>();
                     await loader.CargarOpinionesAsync(transformedOpinions);
 
                     _logger.LogInformation("✅ Proceso ETL completado exitosamente!");
 
-                    // Mostrar resumen
                     MostrarResumen(transformedOpinions);
                 }
                 catch (Exception ex)
@@ -70,13 +64,18 @@ namespace SistemaOpiniones.ETL
                     _logger.LogError($"❌ Error en el proceso ETL: {ex.Message}");
                 }
 
-                // Esperar 5 minutos antes de la próxima ejecución
                 await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
             }
         }
 
         private void MostrarResumen(List<Opinion> opiniones)
         {
+
+            if (opiniones == null || opiniones.Count == 0)
+            {
+                Console.WriteLine("\nNo se procesaron opiniones en esta ejecución.");
+                return;
+            }
             var total = opiniones.Count;
             var positivas = opiniones.Count(o => o.Clasificacion == "Positiva");
             var negativas = opiniones.Count(o => o.Clasificacion == "Negativa");

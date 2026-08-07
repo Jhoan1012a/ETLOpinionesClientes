@@ -9,7 +9,7 @@ namespace SistemaOpiniones.ETL.Models
     public class FuenteDatos
     {
         public int IdFuente { get; set; }
-        public string TipoFuente { get; set; } // CSV, Web, RedSocial
+        public string TipoFuente { get; set; } 
         public string NombreFuente { get; set; }
         public DateTime FechaCarga { get; set; }
     }

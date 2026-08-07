@@ -1,9 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 using SistemaOpiniones.ETL.Models;
 
 namespace SistemaOpiniones.ETL.Services
@@ -25,21 +20,22 @@ namespace SistemaOpiniones.ETL.Services
 
             try
             {
-                // Simular llamada a API (en realidad usarías una URL real)
                 var response = await _httpClient.GetStringAsync(_apiUrl);
-                var apiComments = JsonConvert.DeserializeObject<List<ApiComment>>(response) ?? new List<ApiComment>();
+
+                var apiComments = JsonConvert.DeserializeObject<List<ApiComment>>(response)
+                    ?? new List<ApiComment>();
 
                 foreach (var comment in apiComments)
                 {
                     opinions.Add(new Opinion
                     {
-                        IdCliente = comment.UserId,
-                        IdProducto = comment.ProductId,
-                        IdFuente = 3, // Red Social
-                        Fecha = comment.CreatedAt,
-                        Comentario = comment.Text,
+                        IdCliente = ((comment.Id - 1) % 3) + 1,
+                        IdProducto = ((comment.PostId - 1) % 3) + 1,
+                        IdFuente = 3,
+                        Fecha = DateTime.Now.AddDays(-(comment.Id % 30)),
+                        Comentario = comment.Body,
                         Clasificacion = "Neutra",
-                        PuntajeSatisfaccion = comment.Rating,
+                        PuntajeSatisfaccion = 0,
                         FechaProcesamiento = DateTime.Now
                     });
                 }
@@ -47,7 +43,6 @@ namespace SistemaOpiniones.ETL.Services
             catch (Exception ex)
             {
                 Console.WriteLine($"Error al consumir API: {ex.Message}");
-                // Si la API no está disponible, usamos datos de ejemplo
                 opinions = GetMockApiData();
             }
 
@@ -67,7 +62,9 @@ namespace SistemaOpiniones.ETL.Services
                     IdProducto = random.Next(1, 4),
                     IdFuente = 3,
                     Fecha = DateTime.Now.AddDays(-i),
-                    Comentario = i % 2 == 0 ? "Excelente producto" : "No me gustó mucho",
+                    Comentario = i % 2 == 0
+                        ? "Excelente producto y muy buena calidad"
+                        : "No me gustó mucho el producto",
                     Clasificacion = "Neutra",
                     PuntajeSatisfaccion = random.Next(1, 6),
                     FechaProcesamiento = DateTime.Now
@@ -79,11 +76,11 @@ namespace SistemaOpiniones.ETL.Services
 
         private class ApiComment
         {
-            public int UserId { get; set; }
-            public int ProductId { get; set; }
-            public DateTime CreatedAt { get; set; }
-            public string Text { get; set; }
-            public int Rating { get; set; }
+            public int PostId { get; set; }
+            public int Id { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public string Email { get; set; } = string.Empty;
+            public string Body { get; set; } = string.Empty;
         }
     }
 }

@@ -26,7 +26,6 @@ namespace SistemaOpiniones.ETL.Services
                 using var connection = new SqlConnection(_connectionString);
                 await connection.OpenAsync();
 
-                // Simular extracción de reseñas web
                 var query = @"
                     SELECT TOP 10 
                         1 as IdCliente,
@@ -45,7 +44,7 @@ namespace SistemaOpiniones.ETL.Services
                     {
                         IdCliente = reader.GetInt32(0),
                         IdProducto = reader.GetInt32(1),
-                        IdFuente = 2, // Web
+                        IdFuente = 2, 
                         Fecha = reader.GetDateTime(2),
                         Comentario = reader.GetString(3),
                         Clasificacion = "Neutra",

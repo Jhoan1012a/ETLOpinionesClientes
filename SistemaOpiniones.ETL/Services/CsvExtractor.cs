@@ -25,7 +25,6 @@ namespace SistemaOpiniones.ETL.Services
 
             try
             {
-                // Crear archivo CSV de ejemplo si no existe
                 if (!File.Exists(_filePath))
                 {
                     CreateSampleCsv();
@@ -46,10 +45,10 @@ namespace SistemaOpiniones.ETL.Services
                     {
                         IdCliente = record.IdCliente,
                         IdProducto = record.IdProducto,
-                        IdFuente = 1, // CSV
+                        IdFuente = 1, 
                         Fecha = record.Fecha,
                         Comentario = record.Comentario,
-                        Clasificacion = "Neutra", // Temporal, se clasificará después
+                        Clasificacion = "Neutra", 
                         PuntajeSatisfaccion = record.PuntajeSatisfaccion,
                         FechaProcesamiento = DateTime.Now
                     });
@@ -77,7 +76,6 @@ namespace SistemaOpiniones.ETL.Services
             File.WriteAllLines(_filePath, lines);
         }
 
-        // Clase auxiliar para leer CSV
         private class CsvOpinionRecord
         {
             public int IdCliente { get; set; }
